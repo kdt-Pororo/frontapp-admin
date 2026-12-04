@@ -1,4 +1,4 @@
-import type {DoctorReviewDTO,DoctorReviewListDTO,ReviewStatus} from "@/types/admin.type";
+import type {AdminBadgeCountDTO,DashboardSummaryDTO,DoctorReviewDTO,DoctorReviewListDTO,HospitalListDTO,HospitalTab,MemberListDTO,MemberQuery,OrderListDTO,OrderStatus,PrenatalStatus,ProductListDTO,RecordAccessDTO,ReportAction,ReportListDTO,ReviewStatus} from "@/types/admin.type";
 const BACKEND=(process.env.NEXT_PUBLIC_BACKEND_URL||"http://localhost:10000").replace(/\/$/,"");
 export class AdminApiError extends Error{constructor(public status:number,message:string){super(message);}}
 async function request<T>(path:string,method="GET",data?:unknown,signal?:AbortSignal):Promise<T>{
@@ -15,3 +15,27 @@ export const listDoctorsApi=(status:ReviewStatus,page:number,signal?:AbortSignal
 export const doctorDetailApi=(id:number,signal?:AbortSignal)=>request<DoctorReviewDTO>("/doctors/"+id,"GET",undefined,signal);
 export const doctorLicenseApi=(id:number,signal?:AbortSignal)=>request<{url:string;expires_in:number}>("/doctors/"+id+"/license-url","GET",undefined,signal);
 export const reviewDoctorApi=(doctor:DoctorReviewDTO,decision:"APPROVED"|"REJECTED",reason:string)=>request<DoctorReviewDTO>("/doctors/"+doctor.id+"/review","POST",{decision,reason,submission_version:doctor.submission_version});
+
+export const dashboardSummaryApi=(signal?:AbortSignal)=>request<DashboardSummaryDTO>("/dashboard","GET",undefined,signal);
+export const adminBadgesApi=(signal?:AbortSignal)=>request<AdminBadgeCountDTO>("/badges","GET",undefined,signal);
+
+const qs=(params:Record<string,string|number|undefined>)=>{
+ const search=new URLSearchParams();
+ for(const [k,v] of Object.entries(params))if(v!==undefined&&v!=="")search.set(k,String(v));
+ const text=search.toString();
+ return text?"?"+text:"";
+};
+export const listMembersApi=(params:MemberQuery,signal?:AbortSignal)=>request<MemberListDTO>("/members"+qs({...params}),"GET",undefined,signal);
+export const updateMemberStatusApi=(ids:number[],action:"SUSPEND"|"RESTORE")=>request<{updated:number}>("/members/status","POST",{ids,action});
+export const recordAccessApi=(params:{status?:string;q?:string;page:number},signal?:AbortSignal)=>request<RecordAccessDTO>("/record-access"+qs(params),"GET",undefined,signal);
+export const revokeRecordAccessApi=(id:number)=>request<{id:number;status:string}>("/record-access/"+id+"/revoke","POST");
+export const listHospitalsApi=(params:{tab:HospitalTab;q?:string;page:number},signal?:AbortSignal)=>request<HospitalListDTO>("/hospitals"+qs(params),"GET",undefined,signal);
+export const updateHospitalApi=(id:number,values:{prenatal_service_status?:PrenatalStatus;is_active?:boolean})=>request<{id:number;prenatal_service_status:PrenatalStatus;is_active:boolean}>("/hospitals/"+id,"PATCH",values);
+export const listProductsApi=(params:{category?:string;q?:string;page:number},signal?:AbortSignal)=>request<ProductListDTO>("/shop/products"+qs(params),"GET",undefined,signal);
+export const updateProductVisibleApi=(id:number,visible:boolean)=>request<{id:number;visible:boolean}>("/shop/products/"+id,"PATCH",{visible});
+export const listOrdersApi=(params:{status?:string;q?:string;page:number},signal?:AbortSignal)=>request<OrderListDTO>("/shop/orders"+qs(params),"GET",undefined,signal);
+export const advanceOrderApi=(id:number)=>request<{id:number;status:OrderStatus}>("/shop/orders/"+id+"/advance","POST");
+export const listReportsApi=(reason:string,signal?:AbortSignal)=>request<ReportListDTO>("/reports"+qs({reason}),"GET",undefined,signal);
+export const handleReportApi=(postId:number,action:ReportAction,reason:string)=>request<{post_id:number;handled:number;post_status:string}>("/reports/posts/"+postId,"POST",{action,reason});
+export const listBlockedPostsApi=(signal?:AbortSignal)=>request<ReportListDTO>("/reports/blocked","GET",undefined,signal);
+export const unblockPostApi=(postId:number,reason:string)=>request<{post_id:number;post_status:string;reverted:number}>("/reports/posts/"+postId+"/unblock","POST",{reason});

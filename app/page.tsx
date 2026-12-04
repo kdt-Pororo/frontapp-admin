@@ -1,2 +1,2 @@
-import VerificationReview from "./_components/VerificationReview";
-export default function Page(){return <VerificationReview/>;}
+import Dashboard from "./_components/Dashboard";
+export default function Page(){return <Dashboard/>;}
