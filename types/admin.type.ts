@@ -53,3 +53,5 @@ export type ReportReason="MEDICAL_MISINFO"|"ADVERTISING"|"ABUSE"|"PRIVACY"|"ETC"
 export type ReportAction="BLOCK"|"KEEP"|"ASK"|"DISMISS";
 export interface ReportedPostDTO{post_id:number;title:string;content:string;category:string;status:string;writer:string;writer_type:string;created_at:string;like:number;comments:number;report_count:number;main_reason:ReportReason;reports:{id:number;reason:ReportReason;note:string;created_at:string}[];blocked_by?:string|null;blocked_reason?:string|null;blocked_at?:string|null;}
 export interface ReportListDTO{items:ReportedPostDTO[];total:number;}
+export type AdminRole="SUPER"|"REVIEWER"|"OPERATOR"|"AUDITOR";
+export interface AdminAccountDTO{username:string;name:string;role:AdminRole;is_active:boolean;created_at:string;}

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import CreateAdminModal, { ROLE_OPTIONS } from "../_components/CreateAdminModal";
 import AdminShell, {
     PageHead,
     cardClass,
@@ -57,6 +59,8 @@ const LOGINS = [
 const code = "rounded bg-[#EDF2F5] px-1.25 py-px font-mono text-xs";
 
 export default function AdminsPage() {
+    const [creating, setCreating] = useState(false);
+    const [created, setCreated] = useState<(typeof ADMINS[number] | readonly string[])[]>([]);
     return (
         <AdminShell
             active="admins"
@@ -65,7 +69,7 @@ export default function AdminsPage() {
                 title="관리자 계정과 권한"
                 description="누가 무엇을 할 수 있는지 정의하고, 감사 로그가 사람을 가리키도록 만듭니다."
                 action={
-                    <button type="button" className={primaryButtonClass}>
+                    <button type="button" className={primaryButtonClass} onClick={() => setCreating(true)}>
                         관리자 추가
                     </button>
                 }
@@ -109,7 +113,7 @@ export default function AdminsPage() {
                             </tr>
                         </thead>
                         <tbody>
-                            {ADMINS.map(([id, name, role, mfa, last, session, status, action]) => (
+                            {[...created, ...ADMINS].map(([id, name, role, mfa, last, session, status, action]) => (
                                 <tr key={id}>
                                     <td className={`${tdClass} font-semibold`}>{id}</td>
                                     <td className={`${tdClass} text-[#41596A]`}>{name}</td>
@@ -213,6 +217,16 @@ export default function AdminsPage() {
                     </div>
                 </section>
             </div>
+            {creating && (
+                <CreateAdminModal
+                    onClose={() => setCreating(false)}
+                    onCreated={(a) => {
+                        const label = ROLE_OPTIONS.find((r) => r.value === a.role)?.label ?? "검토자";
+                        setCreated((prev) => [[a.username, a.name, label, "미설정", "—", "만료됨", "정상", "권한 수정"], ...prev]);
+                        setCreating(false);
+                    }}
+                />
+            )}
         </AdminShell>
     );
 }

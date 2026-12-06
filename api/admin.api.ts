@@ -1,4 +1,4 @@
-import type {AdminBadgeCountDTO,DashboardSummaryDTO,DoctorReviewDTO,DoctorReviewListDTO,HospitalListDTO,HospitalTab,MemberListDTO,MemberQuery,OrderListDTO,OrderStatus,PrenatalStatus,ProductListDTO,RecordAccessDTO,ReportAction,ReportListDTO,ReviewStatus} from "@/types/admin.type";
+import type {AdminBadgeCountDTO,DashboardSummaryDTO,DoctorReviewDTO,DoctorReviewListDTO,HospitalListDTO,HospitalTab,MemberListDTO,MemberQuery,OrderListDTO,OrderStatus,PrenatalStatus,ProductListDTO,RecordAccessDTO,ReportAction,ReportListDTO,ReviewStatus,AdminRole,AdminAccountDTO} from "@/types/admin.type";
 const BACKEND=(process.env.NEXT_PUBLIC_BACKEND_URL||"http://localhost:10000").replace(/\/$/,"");
 export class AdminApiError extends Error{constructor(public status:number,message:string){super(message);}}
 async function request<T>(path:string,method="GET",data?:unknown,signal?:AbortSignal):Promise<T>{
@@ -39,3 +39,4 @@ export const listReportsApi=(reason:string,signal?:AbortSignal)=>request<ReportL
 export const handleReportApi=(postId:number,action:ReportAction,reason:string)=>request<{post_id:number;handled:number;post_status:string}>("/reports/posts/"+postId,"POST",{action,reason});
 export const listBlockedPostsApi=(signal?:AbortSignal)=>request<ReportListDTO>("/reports/blocked","GET",undefined,signal);
 export const unblockPostApi=(postId:number,reason:string)=>request<{post_id:number;post_status:string;reverted:number}>("/reports/posts/"+postId+"/unblock","POST",{reason});
+export const createAdminApi=(values:{username:string;name:string;password:string;role:AdminRole})=>request<AdminAccountDTO>("/admins","POST",values);

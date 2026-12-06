@@ -1,2 +1,40 @@
 @import "tailwindcss";
 @theme inline { --font-sans: var(--font-pretendard-local), sans-serif; }
+
+/* 클릭 가능한 요소: 마우스를 올리면 클릭할 수 있다는 것이 드러나도록 표시합니다. */
+button:not(:disabled),
+a[href],
+summary,
+select:not(:disabled),
+label:has(input[type="checkbox"], input[type="radio"]),
+[role="button"]:not([aria-disabled="true"]),
+[role="tab"] {
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+button:not(:disabled):hover,
+[role="button"]:not([aria-disabled="true"]):hover,
+[role="tab"]:hover {
+  filter: brightness(0.94);
+  box-shadow: 0 2px 8px rgb(27 62 89 / 0.18);
+}
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+a[href]:hover {
+  filter: brightness(0.85);
+  text-decoration: underline;
+}
+button:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+button:focus-visible,
+a[href]:focus-visible,
+select:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid #10716c;
+  outline-offset: 2px;
+}
