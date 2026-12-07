@@ -11,6 +11,7 @@ import AdminShell, {
 import type {
     DashboardSummaryDTO,
     DoctorReviewDTO,
+    MemberStatus,
     QueueTone,
 } from "@/types/admin.type";
 
@@ -43,6 +44,11 @@ function today(value: string) {
         day: "numeric",
         weekday: "long",
     });
+}
+function accountState(status?: MemberStatus) {
+    if (status === "WITHDRAWN")
+        return { label: "탈퇴", className: "bg-[#EDF2F5] text-[#5C7382]" };
+    return { label: "활성", className: "bg-[#E4F3EC] text-[#0F6E4E]" };
 }
 function applicantState(doctor: {
     verification_status: DoctorReviewDTO["verification_status"];
@@ -165,6 +171,7 @@ export default function Dashboard() {
                                         "직종",
                                         "제출 차수",
                                         "제출일시",
+                                        "회원 상태",
                                         "상태",
                                     ].map((head) => (
                                         <th key={head} className={thClass}>
@@ -176,6 +183,7 @@ export default function Dashboard() {
                             <tbody>
                                 {summary?.applicants.map((row) => {
                                     const state = applicantState(row);
+                                    const account = accountState(row.account_status);
                                     return (
                                         <tr key={row.id}>
                                             <td className={tdClass}>
@@ -200,6 +208,12 @@ export default function Dashboard() {
                                             <td
                                                 className={`${tdClass} text-[#5C7382]`}>
                                                 {short(row.submitted_at)}
+                                            </td>
+                                            <td className={tdClass}>
+                                                <span
+                                                    className={`inline-block rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${account.className}`}>
+                                                    {account.label}
+                                                </span>
                                             </td>
                                             <td className={tdClass}>
                                                 <span

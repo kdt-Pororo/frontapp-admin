@@ -23,15 +23,15 @@ const PREG_TONE = {
     BIRTH: { bg: "#EDF2F5", fg: "#41596A" },
     NONE: { bg: "#F8FBFC", fg: "#5C7382" },
 };
+const PREG_LABEL = { PREBIRTH: "임신 중", BIRTH: "임신 종료", NONE: "등록 없음" };
 const STATUS: Record<MemberStatus, { label: string; color: string }> = {
     ACTIVE: { label: "활성", color: "#0F6E4E" },
-    SUSPENDED: { label: "정지", color: "#A32019" },
     WITHDRAWN: { label: "탈퇴", color: "#5C7382" },
 };
 const FILTERS: [keyof MemberQuery, string, [string, string][]][] = [
     ["provider", "가입 경로", [["", "전체"], ["KAKAO", "KAKAO"], ["NAVER", "NAVER"], ["GOOGLE", "GOOGLE"]]],
-    ["status", "계정 상태", [["", "전체"], ["ACTIVE", "활성"], ["SUSPENDED", "정지"], ["WITHDRAWN", "탈퇴"]]],
-    ["pregnancy", "임신 상태", [["", "전체"], ["PREBIRTH", "PREBIRTH 진행 중"], ["BIRTH", "BIRTH 종료"], ["NONE", "등록 없음"]]],
+    ["status", "계정 상태", [["", "전체"], ["ACTIVE", "활성"], ["WITHDRAWN", "탈퇴"]]],
+    ["pregnancy", "임신 상태", [["", "전체"], ["PREBIRTH", "임신 중"], ["BIRTH", "임신 종료"], ["NONE", "등록 없음"]]],
     ["guardian", "보호자 연결", [["", "전체"], ["YES", "연결 있음"], ["NO", "연결 없음"]]],
 ];
 const EMPTY: MemberQuery = { field: "name", q: "", joined_from: "", joined_to: "", provider: "", status: "", pregnancy: "", guardian: "", sort: "new", page: 1 };
@@ -93,64 +93,16 @@ export default function MembersPage() {
                 }
             />
 
-            <form
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    search({ ...form, page: 1 });
-                }}
-                className={`${cardClass} mb-4 p-5.5`}>
-                <h2 className="sr-only">검색 조건</h2>
-                <div className="grid grid-cols-4 gap-4">
-                    <div className="col-span-2">
-                        <label className={labelClass} htmlFor="kw">검색어</label>
-                        <div className="flex gap-2.5">
-                            <select
-                                aria-label="검색 대상"
-                                value={form.field}
-                                onChange={(e) => set({ field: e.target.value as MemberQuery["field"] })}
-                                className={`${fieldClass} w-31 flex-none`}>
-                                <option value="name">이름</option>
-                                <option value="nickname">닉네임</option>
-                                <option value="email">이메일</option>
-                                <option value="code">초대 코드</option>
-                            </select>
-                            <input
-                                id="kw"
-                                type="text"
-                                placeholder="두 글자 이상 입력"
-                                value={form.q}
-                                onChange={(e) => set({ q: e.target.value })}
-                                className={`${fieldClass} min-w-0 flex-1`}
-                            />
-                        </div>
-                    </div>
-                    <div className="col-span-2">
-                        <span className={labelClass}>가입일</span>
-                        <div className="flex items-center gap-2.5">
-                            <input
-                                type="date"
-                                value={form.joined_from}
-                                onChange={(e) => set({ joined_from: e.target.value })}
-                                aria-label="가입일 시작"
-                                className={`${fieldClass} min-w-0 flex-1`}
-                            />
-                            <span className="text-[#9AACB8]">~</span>
-                            <input
-                                type="date"
-                                value={form.joined_to}
-                                onChange={(e) => set({ joined_to: e.target.value })}
-                                aria-label="가입일 종료"
-                                className={`${fieldClass} min-w-0 flex-1`}
-                            />
-                        </div>
-                    </div>
+            <section className={`${cardClass} mb-4 p-4.5`}>
+                <h2 className="sr-only">카테고리 선택</h2>
+                <div className="grid grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.6fr)_auto] items-end gap-3.5">
                     {FILTERS.map(([key, label, options]) => (
                         <div key={key}>
                             <label className={labelClass} htmlFor={key}>{label}</label>
                             <select
                                 id={key}
-                                value={String(form[key] ?? "")}
-                                onChange={(e) => set({ [key]: e.target.value })}
+                                value={String(query[key] ?? "")}
+                                onChange={(e) => search({ ...query, [key]: e.target.value, page: 1 })}
                                 className={fieldClass}>
                                 {options.map(([v, l]) => (
                                     <option key={v} value={v}>{l}</option>
@@ -158,22 +110,37 @@ export default function MembersPage() {
                             </select>
                         </div>
                     ))}
-                </div>
-                <div className="mt-4.5 flex justify-end gap-2.5">
+                    <div>
+                        <span className={labelClass}>가입일</span>
+                        <div className="flex items-center gap-1.5">
+                            <input
+                                type="date"
+                                value={query.joined_from}
+                                onChange={(e) => search({ ...query, joined_from: e.target.value, page: 1 })}
+                                aria-label="가입일 시작"
+                                className={`${fieldClass} min-w-0 flex-1`}
+                            />
+                            <span className="text-[#9AACB8]">~</span>
+                            <input
+                                type="date"
+                                value={query.joined_to}
+                                onChange={(e) => search({ ...query, joined_to: e.target.value, page: 1 })}
+                                aria-label="가입일 종료"
+                                className={`${fieldClass} min-w-0 flex-1`}
+                            />
+                        </div>
+                    </div>
                     <button
                         type="button"
                         onClick={() => {
                             setForm(EMPTY);
                             search(EMPTY);
                         }}
-                        className={`${ghostButtonClass} px-5 text-[#41596A]`}>
+                        className={`${ghostButtonClass} h-10.5 px-4 text-[#41596A]`}>
                         초기화
                     </button>
-                    <button type="submit" className={`${primaryButtonClass} px-7`}>
-                        검색
-                    </button>
                 </div>
-            </form>
+            </section>
 
             <ErrorBox message={error} />
             {notice && (
@@ -182,45 +149,66 @@ export default function MembersPage() {
                 </p>
             )}
 
-            <div className="mb-3 flex flex-wrap items-center gap-2.5">
-                <p className="text-[13.5px] text-[#41596A]">
-                    총 <strong className="text-[#294451]">{(data?.total ?? 0).toLocaleString()}</strong>명 · 선택{" "}
-                    <strong className="text-[#10716C]">{selected.length}</strong>명
-                </p>
-                <div className="ml-auto flex flex-wrap gap-2.5">
-                    <select
-                        aria-label="일괄 처리"
-                        value={bulk}
-                        onChange={(e) => setBulk(e.target.value as typeof bulk)}
-                        className={`${fieldClass} w-auto`}>
-                        <option value="">일괄 처리 선택</option>
-                        <option value="SUSPEND">계정 정지</option>
-                        <option value="RESTORE">정지 해제</option>
-                        <option value="" disabled>안내 푸시 발송 (준비 중)</option>
-                    </select>
-                    <button
-                        type="button"
-                        onClick={applyBulk}
-                        disabled={busy || !bulk || !selected.length}
-                        className={`${ghostButtonClass} px-4 text-[#41596A] disabled:opacity-40`}>
-                        적용
-                    </button>
-                    <select
-                        aria-label="정렬"
-                        value={query.sort}
-                        onChange={(e) => {
-                            const sort = e.target.value as "new" | "old";
-                            set({ sort });
-                            search({ ...query, sort, page: 1 });
-                        }}
-                        className={`${fieldClass} w-auto`}>
-                        <option value="new">가입일 최신순</option>
-                        <option value="old">가입일 오래된순</option>
-                    </select>
-                </div>
-            </div>
-
             <section className={`${cardClass} mb-4 overflow-hidden`}>
+                <div className="flex items-center gap-3.5 border-b border-[#EDF2F5] px-4.5 py-3.5">
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            search({ ...query, field: form.field, q: form.q, page: 1 });
+                        }}
+                        className="flex min-w-0 flex-1 gap-2">
+                        <select
+                            aria-label="검색 대상"
+                            value={form.field}
+                            onChange={(e) => set({ field: e.target.value as MemberQuery["field"] })}
+                            className={`${fieldClass} w-28 flex-none`}>
+                            <option value="name">이름</option>
+                            <option value="nickname">닉네임</option>
+                            <option value="email">이메일</option>
+                            <option value="code">초대 코드</option>
+                        </select>
+                        <input
+                            type="text"
+                            aria-label="검색어"
+                            placeholder="검색어 입력 후 Enter (두 글자 이상)"
+                            value={form.q}
+                            onChange={(e) => set({ q: e.target.value })}
+                            className={`${fieldClass} min-w-0 flex-1`}
+                        />
+                    </form>
+                    <p className="flex-none whitespace-nowrap text-[13.5px] text-[#41596A]">
+                        총 <strong className="text-[#294451]">{(data?.total ?? 0).toLocaleString()}</strong>명 · 선택{" "}
+                        <strong className="text-[#10716C]">{selected.length}</strong>명
+                    </p>
+                    <div className="flex flex-none gap-2">
+                        <select
+                            aria-label="일괄 처리"
+                            value={bulk}
+                            onChange={(e) => setBulk(e.target.value as typeof bulk)}
+                            className={`${fieldClass} w-auto`}>
+                            <option value="">일괄 처리 선택</option>
+                            <option value="" disabled>안내 푸시 발송 (준비 중)</option>
+                        </select>
+                        <button
+                            type="button"
+                            onClick={applyBulk}
+                            disabled={busy || !bulk || !selected.length}
+                            className={`${primaryButtonClass} px-4 disabled:opacity-40`}>
+                            적용
+                        </button>
+                        <select
+                            aria-label="정렬"
+                            value={query.sort}
+                            onChange={(e) => {
+                                const sort = e.target.value as "new" | "old";
+                                search({ ...query, sort, page: 1 });
+                            }}
+                            className={`${fieldClass} w-auto`}>
+                            <option value="new">가입일 최신순</option>
+                            <option value="old">가입일 오래된순</option>
+                        </select>
+                    </div>
+                </div>
                 <div className="overflow-x-auto">
                     <table className="w-full border-collapse">
                         <thead>
@@ -272,7 +260,7 @@ export default function MembersPage() {
                                             <span
                                                 style={{ background: tone.bg, color: tone.fg }}
                                                 className="inline-block rounded-full px-2.5 py-0.75 text-[11.5px] font-semibold">
-                                                {r.pregnancy_label}
+                                                {PREG_LABEL[r.pregnancy]}
                                             </span>
                                         </td>
                                         <td className={`${tdClass} text-[#41596A]`}>

@@ -54,7 +54,7 @@ export default function VerificationReview() {
     return (
         <AdminShell
             active="doctors"
-            subtitle="관리자 · 의료진 자격 검토"
+            subtitle="관리자 · 의료진 가입 신청"
             badges={pendingTotal !== null ? { doctors: pendingTotal } : undefined}>
             <DoctorReviewBody onPendingTotal={setPendingTotal} />
         </AdminShell>
@@ -189,7 +189,7 @@ function DoctorReviewBody({
     return (
         <>
             <PageHead
-                title="의료진 자격 검토"
+                title="의료진 가입 신청"
                 description="실명 · 소속 · 면허번호를 면허증 이미지와 대조한 뒤 승인하거나 보완을 요청합니다. 자동 면허번호 조회는 없으며 판단 책임은 검토자에게 있습니다."
             />
 

@@ -23,7 +23,7 @@ export interface AdminMenuGroup{title:string;items:AdminMenuItem[];}
 export type AdminBadgeCountDTO=Record<AdminBadgeKey,number>;
 export interface DashboardQueueDTO{key:string;label:string;count:number;note:string;href:string;tone:QueueTone;}
 export interface DashboardStatDTO{label:string;value:string;note:string;}
-export interface DashboardApplicantDTO{id:number;doctor_name:string;doctor_hospital:string;doctor_profession:string;submission_version:number;submitted_at:string;verification_status:ReviewStatus;}
+export interface DashboardApplicantDTO{id:number;doctor_name:string;doctor_hospital:string;doctor_profession:string;submission_version:number;submitted_at:string;verification_status:ReviewStatus;/** 계정 상태. 응답에 없으면 활성으로 표시합니다. */account_status?:MemberStatus;}
 export interface DashboardRiskRunDTO{status:string;label:string;count:number;ratio:number;}
 export interface DashboardAuditDTO{reviewed_at:string;reviewer:string;target:string;action:string;tone:QueueTone;reason:string;}
 export interface DashboardSummaryDTO{
@@ -33,7 +33,7 @@ export interface DashboardSummaryDTO{
 
 export interface PageDTO{total:number;page:number;page_size:number;}
 export interface MemberQuery{q?:string;field?:"name"|"nickname"|"email"|"code";joined_from?:string;joined_to?:string;provider?:string;status?:string;pregnancy?:string;guardian?:string;sort?:"new"|"old";page:number;}
-export type MemberStatus="ACTIVE"|"SUSPENDED"|"WITHDRAWN";
+export type MemberStatus="ACTIVE"|"WITHDRAWN";
 export interface MemberDTO{id:number;name:string;nickname:string;provider:string;phone:string;pregnancy:"PREBIRTH"|"BIRTH"|"NONE";pregnancy_label:string;guardians:number;status:MemberStatus;joined_at:string;}
 export interface MemberListDTO extends PageDTO{items:MemberDTO[];}
 export type AccessStatus="PENDING"|"APPROVED"|"EXPIRED"|"REVOKED"|"REJECTED"|"CANCELLED";

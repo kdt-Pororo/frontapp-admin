@@ -126,7 +126,7 @@ export const MENU: AdminMenuGroup[] = [
             { key: "dashboard", label: "대시보드", href: "/" },
             {
                 key: "doctors",
-                label: "의료진 자격 검토",
+                label: "의료진 가입 신청",
                 href: "/doctors",
                 badge: "doctors",
             },
