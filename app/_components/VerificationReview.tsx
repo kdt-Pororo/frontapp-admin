@@ -16,6 +16,7 @@ import type {
 } from "@/types/admin.type";
 import AdminShell, { PageHead, cardClass } from "./AdminShell";
 import LicenseAnalysisPanel from "./LicenseAnalysisPanel";
+import ImageForgeryPanel from "./ImageForgeryPanel";
 
 const TONE: Record<ReviewStatus, { label: string; bg: string; fg: string }> = {
     PENDING: { label: "검토 대기", bg: "#FDF0DC", fg: "#92610C" },
@@ -419,6 +420,9 @@ function DoctorReviewBody({
                             </div>
                         </div>
 
+                        {detail.has_evidence && (
+                            <ImageForgeryPanel key={detail.id} doctorId={detail.id} auto={detail.verification_status === "PENDING"} />
+                        )}
                         <LicenseAnalysisPanel analysis={detail.license_analysis} />
 
                         {detail.verification_status === "PENDING" && (

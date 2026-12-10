@@ -31,6 +31,7 @@ const OFF = { bg: "#EDF2F5", fg: "#41596A" };
 const WARN = { bg: "#FDF0DC", fg: "#92610C" };
 const STOP = { bg: "#FDECEA", fg: "#A32019" };
 const ORDER_STATUS: Record<OrderStatus, { label: string; tone: typeof ON; next?: string }> = {
+    PLACED: { label: "주문 접수", tone: WARN },
     UNSHIPPED: { label: "출고 대기", tone: WARN, next: "배송중으로 변경" },
     ONDELIVERY: { label: "배송중", tone: ON, next: "배송 완료로 변경" },
     COMPLETE: { label: "배송 완료", tone: OFF },
@@ -96,7 +97,7 @@ export default function ShopPage() {
         ];
     const filters: [string, string][] = isProduct
         ? [["", "전체 카테고리"], ...(products.data?.categories ?? []).map((c): [string, string] => [c, CATEGORY_LABEL[c] ?? c])]
-        : [["", "전체 상태"], ["UNSHIPPED", "출고 대기"], ["ONDELIVERY", "배송중"], ["COMPLETE", "배송 완료"], ["CANCELLED", "취소됨"]];
+        : [["", "전체 상태"], ["PLACED", "주문 접수"], ["UNSHIPPED", "출고 대기"], ["ONDELIVERY", "배송중"], ["COMPLETE", "배송 완료"], ["CANCELLED", "취소됨"]];
     const cols = isProduct
         ? ["상품명", "카테고리", "판매처", "가격", "노출", "누적 주문", "상품 ID", "관리"]
         : ["주문번호", "주문자", "상품", "결제금액", "상태", "주문일시", "배송", "관리"];
@@ -141,7 +142,7 @@ export default function ShopPage() {
     }
 
     function orderRow(o: OrderDTO) {
-        const st = ORDER_STATUS[o.status];
+        const st = ORDER_STATUS[o.status] ?? { label: o.status || "알 수 없음", tone: OFF };
         return (
             <tr key={o.id}>
                 <td className={`${tdClass} whitespace-normal font-semibold`}>ORD-{o.id}</td>
@@ -154,7 +155,7 @@ export default function ShopPage() {
                 <td className={`${tdClass} text-[#5C7382]`}>{short(o.created_at)}</td>
                 <td className={`${tdClass} text-[#5C7382]`}>{delivery(o)}</td>
                 <td className={tdClass}>
-                    {st.next ? (
+                    {"next" in st && st.next ? (
                         <button
                             type="button"
                             disabled={busyId === o.id}

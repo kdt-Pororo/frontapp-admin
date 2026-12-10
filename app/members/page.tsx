@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { listMembersApi, updateMemberStatusApi } from "@/api/admin.api";
+import { listMembersApi } from "@/api/admin.api";
 import type { MemberQuery, MemberStatus } from "@/types/admin.type";
+import NotifyMembersModal from "../_components/NotifyMembersModal";
 import AdminShell, {
     EmptyRow,
     ErrorBox,
     PageHead,
     Pagination,
     cardClass,
-    errorText,
     ghostButtonClass,
     linkButtonClass,
     primaryButtonClass,
@@ -18,6 +18,7 @@ import AdminShell, {
     useAdminQuery,
 } from "../_components/AdminShell";
 
+const INTERACTIVE = "input, select, button, label, a, textarea";
 const PREG_TONE = {
     PREBIRTH: { bg: "#E4F3EC", fg: "#0F6E4E" },
     BIRTH: { bg: "#EDF2F5", fg: "#41596A" },
@@ -34,7 +35,7 @@ const FILTERS: [keyof MemberQuery, string, [string, string][]][] = [
     ["pregnancy", "임신 상태", [["", "전체"], ["PREBIRTH", "임신 중"], ["BIRTH", "임신 종료"], ["NONE", "등록 없음"]]],
     ["guardian", "보호자 연결", [["", "전체"], ["YES", "연결 있음"], ["NO", "연결 없음"]]],
 ];
-const EMPTY: MemberQuery = { field: "name", q: "", joined_from: "", joined_to: "", provider: "", status: "", pregnancy: "", guardian: "", sort: "new", page: 1 };
+const EMPTY: MemberQuery = { q: "", joined_from: "", joined_to: "", provider: "", status: "", pregnancy: "", guardian: "", sort: "new", page: 1 };
 
 const labelClass = "mb-1.75 block text-[12.5px] font-semibold text-[#5C7382]";
 const fieldClass =
@@ -49,42 +50,33 @@ export default function MembersPage() {
     const [form, setForm] = useState<MemberQuery>(EMPTY);
     const [query, setQuery] = useState<MemberQuery>(EMPTY);
     const [selected, setSelected] = useState<number[]>([]);
-    const [bulk, setBulk] = useState<"" | "SUSPEND" | "RESTORE">("");
-    const [busy, setBusy] = useState(false);
-    const [notice, setNotice] = useState("");
-    const { data, error, loading, reload, setError } = useAdminQuery(
+    const { data, error, loading } = useAdminQuery(
         (signal) => listMembersApi(query, signal),
         [query],
     );
     const rows = data?.items ?? [];
-    const allOn = rows.length > 0 && rows.every((r) => selected.includes(r.id));
+    const [allMatching, setAllMatching] = useState(false);
+    const selectable = rows.filter((r) => r.status !== "WITHDRAWN");
+    const allOn = allMatching || (selectable.length > 0 && selectable.every((r) => selected.includes(r.id)));
+    const [notifyOpen, setNotifyOpen] = useState(false);
+    const [notice, setNotice] = useState("");
     const set = (patch: Partial<MemberQuery>) => setForm((f) => ({ ...f, ...patch }));
+    const targetCount = allMatching ? (data?.total ?? 0) : selected.length;
+    const toggleRow = (id: number) => {
+        setAllMatching(false);
+        setSelected((cur) => (cur.includes(id) ? cur.filter((v) => v !== id) : [...cur, id]));
+    };
     const search = (next: MemberQuery) => {
+        setAllMatching(false);
         setSelected([]);
         setNotice("");
         setQuery(next);
     };
 
-    async function applyBulk() {
-        if (!bulk || !selected.length) return;
-        setBusy(true);
-        setNotice("");
-        try {
-            const r = await updateMemberStatusApi(selected, bulk);
-            setNotice(`${r.updated}명의 계정 상태를 변경했습니다.`);
-            setSelected([]);
-            reload();
-        } catch (cause) {
-            setError(errorText(cause));
-        } finally {
-            setBusy(false);
-        }
-    }
-
     return (
-        <AdminShell active="members" subtitle="관리자 · 회원 관리">
+        <AdminShell active="members" subtitle="관리자 · 회원 관리 및 알람">
             <PageHead
-                title="회원 관리"
+                title="회원 관리 및 알람"
                 description="산모 · 보호자 계정의 상태를 확인하고 처리합니다. 임신 기록과 증상 일지는 이 화면에서 열람할 수 없습니다."
                 action={
                     <button type="button" className={ghostButtonClass} disabled title="내보내기 API 준비 중">
@@ -151,51 +143,33 @@ export default function MembersPage() {
 
             <section className={`${cardClass} mb-4 overflow-hidden`}>
                 <div className="flex items-center gap-3.5 border-b border-[#EDF2F5] px-4.5 py-3.5">
-                    <form
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            search({ ...query, field: form.field, q: form.q, page: 1 });
-                        }}
-                        className="flex min-w-0 flex-1 gap-2">
-                        <select
-                            aria-label="검색 대상"
-                            value={form.field}
-                            onChange={(e) => set({ field: e.target.value as MemberQuery["field"] })}
-                            className={`${fieldClass} w-28 flex-none`}>
-                            <option value="name">이름</option>
-                            <option value="nickname">닉네임</option>
-                            <option value="email">이메일</option>
-                            <option value="code">초대 코드</option>
-                        </select>
-                        <input
-                            type="text"
-                            aria-label="검색어"
-                            placeholder="검색어 입력 후 Enter (두 글자 이상)"
-                            value={form.q}
-                            onChange={(e) => set({ q: e.target.value })}
-                            className={`${fieldClass} min-w-0 flex-1`}
-                        />
-                    </form>
-                    <p className="flex-none whitespace-nowrap text-[13.5px] text-[#41596A]">
-                        총 <strong className="text-[#294451]">{(data?.total ?? 0).toLocaleString()}</strong>명 · 선택{" "}
-                        <strong className="text-[#10716C]">{selected.length}</strong>명
-                    </p>
                     <div className="flex flex-none gap-2">
-                        <select
-                            aria-label="일괄 처리"
-                            value={bulk}
-                            onChange={(e) => setBulk(e.target.value as typeof bulk)}
-                            className={`${fieldClass} w-auto`}>
-                            <option value="">일괄 처리 선택</option>
-                            <option value="" disabled>안내 푸시 발송 (준비 중)</option>
-                        </select>
                         <button
                             type="button"
-                            onClick={applyBulk}
-                            disabled={busy || !bulk || !selected.length}
-                            className={`${primaryButtonClass} px-4 disabled:opacity-40`}>
-                            적용
+                            onClick={() => setNotifyOpen(true)}
+                            disabled={!targetCount}
+                            className={`${primaryButtonClass} whitespace-nowrap disabled:opacity-40`}>
+                            {targetCount ? `알람 보내기 (${targetCount.toLocaleString()}명)` : "알람 보내기"}
                         </button>
+                        {data && data.total > selectable.length && !allMatching && allOn && (
+                            <button
+                                type="button"
+                                onClick={() => setAllMatching(true)}
+                                className="h-10.5 whitespace-nowrap rounded-xl border border-[#BFE2D2] bg-[#E4F3EC] px-3.5 text-[12.5px] font-semibold text-[#0F6E4E]">
+                                조건에 맞는 전체 {data.total.toLocaleString()}명 선택
+                            </button>
+                        )}
+                        {allMatching && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setAllMatching(false);
+                                    setSelected([]);
+                                }}
+                                className="h-10.5 whitespace-nowrap rounded-xl border border-[#DCE5EC] bg-white px-3.5 text-[12.5px] text-[#41596A]">
+                                전체 선택 해제
+                            </button>
+                        )}
                         <select
                             aria-label="정렬"
                             value={query.sort}
@@ -208,6 +182,21 @@ export default function MembersPage() {
                             <option value="old">가입일 오래된순</option>
                         </select>
                     </div>
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            search({ ...query, q: form.q, page: 1 });
+                        }}
+                        className="ml-auto flex w-80 min-w-0 gap-2">
+                        <input
+                            type="search"
+                            aria-label="검색"
+                            placeholder="이름 검색 후 Enter"
+                            value={form.q}
+                            onChange={(e) => set({ q: e.target.value })}
+                            className={`${fieldClass} min-w-0 flex-1`}
+                        />
+                    </form>
                 </div>
                 <div className="overflow-x-auto">
                     <table className="w-full border-collapse">
@@ -218,7 +207,10 @@ export default function MembersPage() {
                                         type="checkbox"
                                         aria-label="전체 선택"
                                         checked={allOn}
-                                        onChange={() => setSelected(allOn ? [] : rows.map((r) => r.id))}
+                                        onChange={() => {
+                                            setAllMatching(false);
+                                            setSelected(allOn || allMatching ? [] : selectable.map((r) => r.id));
+                                        }}
                                     />
                                 </th>
                                 {["회원번호", "이름 · 닉네임", "가입 경로", "연락처", "임신 상태", "보호자", "계정", "가입일", "관리"].map((h) => (
@@ -232,17 +224,20 @@ export default function MembersPage() {
                             {rows.map((r) => {
                                 const tone = PREG_TONE[r.pregnancy];
                                 return (
-                                    <tr key={r.id}>
+                                    <tr
+                                        key={r.id}
+                                        onClick={(e) => {
+                                            if (r.status === "WITHDRAWN" || (e.target as HTMLElement).closest(INTERACTIVE)) return;
+                                            toggleRow(r.id);
+                                        }}
+                                        className={r.status === "WITHDRAWN" ? "" : `cursor-pointer ${allMatching || selected.includes(r.id) ? "bg-[#F1F8F7]" : "hover:bg-[#F8FBFC]"}`}>
                                         <td className={tdClass}>
                                             <input
                                                 type="checkbox"
                                                 aria-label={`${r.name} 선택`}
-                                                checked={selected.includes(r.id)}
-                                                onChange={() =>
-                                                    setSelected((cur) =>
-                                                        cur.includes(r.id) ? cur.filter((v) => v !== r.id) : [...cur, r.id],
-                                                    )
-                                                }
+                                                checked={r.status !== "WITHDRAWN" && (allMatching || selected.includes(r.id))}
+                                                disabled={r.status === "WITHDRAWN"}
+                                                onChange={() => toggleRow(r.id)}
                                             />
                                         </td>
                                         <td className={`${tdClass} text-[#5C7382]`}>U-{r.id}</td>
@@ -299,10 +294,43 @@ export default function MembersPage() {
                         page={data.page}
                         total={data.total}
                         pageSize={data.page_size}
-                        onPage={(page) => search({ ...query, page })}
+                        onPage={(page) => {
+                            // 조건에 맞는 전체 선택은 페이지를 넘겨도 유지합니다.
+                            if (!allMatching) setSelected([]);
+                            setNotice("");
+                            setQuery({ ...query, page });
+                        }}
                     />
                 )}
             </div>
+            {notifyOpen && (
+                <NotifyMembersModal
+                    target={
+                        allMatching
+                            ? {
+                                  all_matching: true,
+                                  filter: {
+                                      q: query.q,
+                                      joined_from: query.joined_from,
+                                      joined_to: query.joined_to,
+                                      provider: query.provider,
+                                      status: query.status,
+                                      pregnancy: query.pregnancy,
+                                      guardian: query.guardian,
+                                  },
+                              }
+                            : { ids: selected }
+                    }
+                    count={targetCount}
+                    onClose={() => setNotifyOpen(false)}
+                    onSent={(sent) => {
+                        setNotifyOpen(false);
+                        setSelected([]);
+                        setAllMatching(false);
+                        setNotice(`${sent}명에게 알람을 보냈습니다.`);
+                    }}
+                />
+            )}
         </AdminShell>
     );
 }

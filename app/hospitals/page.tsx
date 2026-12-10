@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { listHospitalsApi, updateHospitalApi } from "@/api/admin.api";
+import { bulkUpdateHospitalsApi, listHospitalsApi, updateHospitalApi } from "@/api/admin.api";
 import type { HospitalDTO, HospitalTab, PrenatalStatus } from "@/types/admin.type";
 import AdminShell, {
     EmptyRow,
@@ -31,6 +31,14 @@ const TAB_LABELS: { key: HospitalTab; label: string }[] = [
     { key: "OFF", label: "비활성" },
     { key: "ALL", label: "전체" },
 ];
+const BULK_OPTIONS: { value: string; label: string; patch: { prenatal_service_status?: PrenatalStatus; is_active?: boolean } }[] = [
+    { value: "P:AVAILABLE", label: "산전 진료 → 가능", patch: { prenatal_service_status: "AVAILABLE" } },
+    { value: "P:UNAVAILABLE", label: "산전 진료 → 불가", patch: { prenatal_service_status: "UNAVAILABLE" } },
+    { value: "P:UNCONFIRMED", label: "산전 진료 → 미확정", patch: { prenatal_service_status: "UNCONFIRMED" } },
+    { value: "A:off", label: "노출 → 숨김", patch: { is_active: false } },
+    { value: "A:on", label: "숨김 → 노출", patch: { is_active: true } },
+];
+const INTERACTIVE = "input, select, button, label, a, textarea";
 const tag = "inline-block rounded-full px-2.25 py-0.5 text-[11px] font-bold";
 const code = "rounded bg-[#EDF2F5] px-1.25 py-px font-mono text-xs";
 const fmt = (n: number | undefined) => (n === undefined ? "—" : n.toLocaleString());
@@ -40,6 +48,11 @@ export default function HospitalsPage() {
     const [q, setQ] = useState("");
     const [term, setTerm] = useState("");
     const [page, setPage] = useState(1);
+    const [selected, setSelected] = useState<number[]>([]);
+    const [allMatching, setAllMatching] = useState(false);
+    const [bulk, setBulk] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [notice, setNotice] = useState("");
     const [overrides, setOverrides] = useState<Record<number, Partial<HospitalDTO>>>({});
     const { data, error, loading, reload, setError } = useAdminQuery(
         (signal) => listHospitalsApi({ tab, q: term, page }, signal),
@@ -57,6 +70,43 @@ export default function HospitalsPage() {
         { flag: OBG, name: "산부인과 개설 기관", note: "산부인과 전문의 수가 이 목록에서 들어옵니다.", count: s?.obgyn },
     ];
     const tabs = TAB_LABELS.map((t) => ({ ...t, count: data?.tabs[t.key] ?? 0 }));
+
+    const rows = data?.items ?? [];
+    const allOn = allMatching || (rows.length > 0 && rows.every((r) => selected.includes(r.id)));
+    const targetCount = allMatching ? (data?.total ?? 0) : selected.length;
+    const toggleRow = (id: number) => {
+        setAllMatching(false);
+        setSelected((cur) => (cur.includes(id) ? cur.filter((v) => v !== id) : [...cur, id]));
+    };
+    const resetSelection = () => {
+        setAllMatching(false);
+        setSelected([]);
+        setNotice("");
+    };
+
+    async function applyBulk() {
+        const option = BULK_OPTIONS.find((o) => o.value === bulk);
+        if (!option || !targetCount) return;
+        if (!window.confirm(`${allMatching ? "조건에 맞는 전체 " : "선택한 "}${targetCount.toLocaleString()}개 병원을 "${option.label}"(으)로 변경합니다.`)) return;
+        setBusy(true);
+        setNotice("");
+        setError("");
+        try {
+            const r = await bulkUpdateHospitalsApi({
+                ...(allMatching ? { all_matching: true, tab, q: term } : { ids: selected }),
+                ...option.patch,
+            });
+            setNotice(`${r.updated.toLocaleString()}개 병원을 변경했습니다.`);
+            setSelected([]);
+            setAllMatching(false);
+            setBulk("");
+            reload();
+        } catch (cause) {
+            setError(errorText(cause));
+        } finally {
+            setBusy(false);
+        }
+    }
 
     async function save(h: HospitalDTO, patch: { prenatal_service_status?: PrenatalStatus; is_active?: boolean }) {
         setOverrides((cur) => ({ ...cur, [h.id]: { ...cur[h.id], ...patch } }));
@@ -116,6 +166,11 @@ export default function HospitalsPage() {
             </section>
 
             <ErrorBox message={error} />
+            {notice && (
+                <p role="status" className="mb-4 rounded-xl bg-[#E4F3EC] p-4 text-sm text-[#0F6E4E]">
+                    {notice}
+                </p>
+            )}
 
             <div className="mb-3 flex flex-wrap items-center gap-2.5">
                 <TabButtons
@@ -123,6 +178,7 @@ export default function HospitalsPage() {
                     active={tab}
                     onPick={(t) => {
                         setPage(1);
+                        resetSelection();
                         setTab(t);
                     }}
                 />
@@ -131,6 +187,7 @@ export default function HospitalsPage() {
                     onSubmit={(e) => {
                         e.preventDefault();
                         setPage(1);
+                        resetSelection();
                         setTerm(q);
                     }}>
                     <input
@@ -145,24 +202,96 @@ export default function HospitalsPage() {
             </div>
 
             <section className={`${cardClass} mb-4 overflow-hidden`}>
+                <div className="flex items-center gap-3.5 border-b border-[#EDF2F5] px-4.5 py-3.5">
+                    <p className="flex-none whitespace-nowrap text-[13.5px] text-[#41596A]">
+                        선택 <strong className="text-[#10716C]">{targetCount.toLocaleString()}</strong>개
+                    </p>
+                    {data && data.total > rows.length && !allMatching && allOn && (
+                        <button
+                            type="button"
+                            onClick={() => setAllMatching(true)}
+                            className="h-9 flex-none whitespace-nowrap rounded-[10px] border border-[#BFE2D2] bg-[#E4F3EC] px-3.5 text-[12.5px] font-semibold text-[#0F6E4E]">
+                            조건에 맞는 전체 {data.total.toLocaleString()}개 선택
+                        </button>
+                    )}
+                    {allMatching && (
+                        <button
+                            type="button"
+                            onClick={resetSelection}
+                            className="h-9 flex-none whitespace-nowrap rounded-[10px] border border-[#DCE5EC] bg-white px-3.5 text-[12.5px] text-[#41596A]">
+                            전체 선택 해제
+                        </button>
+                    )}
+                    <div className="ml-auto flex flex-none gap-2">
+                        <select
+                            aria-label="일괄 처리"
+                            value={bulk}
+                            onChange={(e) => setBulk(e.target.value)}
+                            className="h-10.5 rounded-xl border border-[#DCE5EC] bg-white px-3.25 text-[13.5px] text-[#294451]">
+                            <option value="">일괄 처리 선택</option>
+                            <optgroup label="산전 진료">
+                                {BULK_OPTIONS.filter((o) => o.value.startsWith("P:")).map((o) => (
+                                    <option key={o.value} value={o.value}>{o.label}</option>
+                                ))}
+                            </optgroup>
+                            <optgroup label="노출">
+                                {BULK_OPTIONS.filter((o) => o.value.startsWith("A:")).map((o) => (
+                                    <option key={o.value} value={o.value}>{o.label}</option>
+                                ))}
+                            </optgroup>
+                        </select>
+                        <button
+                            type="button"
+                            onClick={applyBulk}
+                            disabled={busy || !bulk || !targetCount}
+                            className={`${primaryButtonClass} disabled:opacity-40`}>
+                            {busy ? "적용 중…" : "적용"}
+                        </button>
+                    </div>
+                </div>
                 <div className="overflow-x-auto">
                     <table className="w-full border-collapse">
                         <thead>
                             <tr>
+                                <th className={`${thClass} w-11`}>
+                                    <input
+                                        type="checkbox"
+                                        aria-label="전체 선택"
+                                        checked={allOn}
+                                        onChange={() => {
+                                            setAllMatching(false);
+                                            setSelected(allOn || allMatching ? [] : rows.map((r) => r.id));
+                                        }}
+                                    />
+                                </th>
                                 {["병원명", "종별", "주소", "출처", "야간진료", "전문의", "좌표", "산전 진료", "노출"].map((h) => (
                                     <th key={h} className={thClass}>{h}</th>
                                 ))}
                             </tr>
                         </thead>
                         <tbody>
-                            {loading && !data && <EmptyRow colSpan={9} text="불러오는 중…" />}
-                            {data && data.items.length === 0 && <EmptyRow colSpan={9} text="해당하는 병원이 없습니다." />}
+                            {loading && !data && <EmptyRow colSpan={10} text="불러오는 중…" />}
+                            {data && data.items.length === 0 && <EmptyRow colSpan={10} text="해당하는 병원이 없습니다." />}
                             {data?.items.map((row) => {
                                 const h = { ...row, ...overrides[row.id] };
                                 const p = PRENATAL[h.prenatal_service_status] ?? PRENATAL.UNCONFIRMED;
                                 const night = h.night_service === null ? "—" : h.night_service ? "가능" : "불가";
                                 return (
-                                    <tr key={h.id}>
+                                    <tr
+                                        key={h.id}
+                                        onClick={(e) => {
+                                            if ((e.target as HTMLElement).closest(INTERACTIVE)) return;
+                                            toggleRow(h.id);
+                                        }}
+                                        className={`cursor-pointer ${allMatching || selected.includes(h.id) ? "bg-[#F1F8F7]" : "hover:bg-[#F8FBFC]"}`}>
+                                        <td className={tdClass}>
+                                            <input
+                                                type="checkbox"
+                                                aria-label={`${h.name} 선택`}
+                                                checked={allMatching || selected.includes(h.id)}
+                                                onChange={() => toggleRow(h.id)}
+                                            />
+                                        </td>
                                         <td className={`${tdClass} font-semibold`}>{h.name}</td>
                                         <td className={`${tdClass} text-[#41596A]`}>{h.type}</td>
                                         <td className={`${tdClass} whitespace-normal text-[#5C7382]`}>{h.address}</td>
@@ -212,7 +341,12 @@ export default function HospitalsPage() {
 
             {data && data.total > data.page_size && (
                 <div className="mb-4 flex">
-                    <Pagination page={data.page} total={data.total} pageSize={data.page_size} onPage={setPage} />
+                    <Pagination page={data.page} total={data.total} pageSize={data.page_size} onPage={(p) => {
+                    // 조건에 맞는 전체 선택은 페이지를 넘겨도 유지합니다.
+                    if (!allMatching) setSelected([]);
+                    setNotice("");
+                    setPage(p);
+                }} />
                 </div>
             )}
 

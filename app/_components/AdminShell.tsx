@@ -130,7 +130,7 @@ export const MENU: AdminMenuGroup[] = [
                 href: "/doctors",
                 badge: "doctors",
             },
-            { key: "members", label: "회원 관리", href: "/members" },
+            { key: "members", label: "회원 관리 및 알람", href: "/members" },
             {
                 key: "reports",
                 label: "커뮤니티 신고",
@@ -435,12 +435,12 @@ export default function AdminShell({
     return (
         <>
             <header className="sticky top-0 z-30 bg-[#1B3E59] text-white">
-                <div className="mx-auto flex h-20 max-w-480 flex-wrap items-center gap-5 px-8">
-                <span className="text-xl font-bold tracking-tight">NESTEP</span>
-                <span className="border-l border-white/20 pl-5 text-sm text-[#C5D8E6]">
+                <div className="mx-auto flex h-20 max-w-480 items-center gap-5 px-8">
+                <span className="flex-none text-xl font-bold tracking-tight">NESTEP</span>
+                <span className="min-w-0 truncate border-l border-white/20 pl-5 text-sm text-[#C5D8E6]">
                     {subtitle}
                 </span>
-                <div className="ml-auto flex items-center gap-4">
+                <div className="ml-auto flex flex-none items-center gap-4">
                     <span className="text-sm text-[#C5D8E6]">{username}</span>
                     <button
                         type="button"
