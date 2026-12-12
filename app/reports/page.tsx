@@ -88,6 +88,7 @@ export default function ReportsPage() {
         }
     }
 
+    // 화면에서 선택한 처리 결과에 관리자 판단 사유를 함께 보내 이력을 남깁니다.
     async function submit(next: ReportAction) {
         if (!d || busy) return;
         if (!reason.trim()) {

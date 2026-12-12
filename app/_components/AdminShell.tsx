@@ -201,6 +201,7 @@ export function useAdminQuery<T>(
     const load = useCallback(fetcher, deps);
     useEffect(() => {
         if (auth !== "ready") return;
+        // 필터나 페이지가 바뀌면 이전 요청이 늦게 돌아와도 현재 화면을 덮지 않게 합니다.
         const controller = new AbortController();
         Promise.resolve().then(() => {
             if (!controller.signal.aborted) setLoading(true);

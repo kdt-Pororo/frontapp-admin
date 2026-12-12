@@ -1,6 +1,7 @@
 import type {ImageForgeryDTO,AdminBadgeCountDTO,DashboardSummaryDTO,DoctorReviewDTO,DoctorReviewListDTO,HospitalListDTO,HospitalTab,MemberListDTO,MemberQuery,OrderListDTO,OrderStatus,PrenatalStatus,ProductListDTO,RecordAccessDTO,ReportAction,ReportListDTO,ReviewStatus,AdminRole,AdminAccountDTO} from "@/types/admin.type";
 const BACKEND=(process.env.NEXT_PUBLIC_BACKEND_URL||"http://localhost:10000").replace(/\/$/,"");
 export class AdminApiError extends Error{constructor(public status:number,message:string){super(message);}}
+// 관리자 세션 쿠키를 포함해 요청하고 HTTP 오류와 공통 응답 형식 오류를 구분합니다.
 async function request<T>(path:string,method="GET",data?:unknown,signal?:AbortSignal):Promise<T>{
  const response=await fetch(BACKEND+"/admin"+path,{method,credentials:"include",cache:"no-store",signal,...(data===undefined?{}:{headers:{"Content-Type":"application/json"},body:JSON.stringify(data)})});
  const body=await response.json().catch(()=>null);

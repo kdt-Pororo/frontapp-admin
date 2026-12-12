@@ -102,6 +102,7 @@ export default function ShopPage() {
         ? ["상품명", "카테고리", "판매처", "가격", "노출", "누적 주문", "상품 ID", "관리"]
         : ["주문번호", "주문자", "상품", "결제금액", "상태", "주문일시", "배송", "관리"];
 
+    // 조치한 행에 진행 상태를 표시하고 성공 뒤 상품·주문 목록을 서버에서 다시 읽습니다.
     async function act(id: number, run: () => Promise<unknown>) {
         setBusyId(id);
         try {

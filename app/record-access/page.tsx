@@ -62,6 +62,7 @@ export default function RecordAccessPage() {
         { label: "이번 달 철회", value: String(s?.revoked_month ?? "—"), tone: "#A32019", note: "revoked_at 기준" },
     ];
 
+    // 감사 화면의 철회는 접근 권한만 무효화합니다. 기록 본문은 조회하거나 변경하지 않습니다.
     async function revoke(row: RecordAccessItemDTO) {
         if (!window.confirm(`${row.code} 권한을 강제 철회할까요? 되돌릴 수 없습니다.`)) return;
         setBusyId(row.id);

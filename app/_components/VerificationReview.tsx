@@ -124,6 +124,7 @@ function DoctorReviewBody({
     }, [filter, page, refresh, onPendingTotal]);
 
     useEffect(() => {
+        // 증빙 URL은 선택된 신청 상세를 받은 뒤 요청합니다. 선택이 달라지면 두 요청을 함께 취소합니다.
         if (selectedId === null) return;
         const controller = new AbortController();
         doctorDetailApi(selectedId, controller.signal)
