@@ -55,6 +55,7 @@ export default function MembersPage() {
         [query],
     );
     const rows = data?.items ?? [];
+    // 조건 전체 선택과 현재 페이지의 개별 선택을 구분해 알림 대상 범위를 보존합니다.
     const [allMatching, setAllMatching] = useState(false);
     const selectable = rows.filter((r) => r.status !== "WITHDRAWN");
     const allOn = allMatching || (selectable.length > 0 && selectable.every((r) => selected.includes(r.id)));

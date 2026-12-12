@@ -84,6 +84,7 @@ export default function HospitalsPage() {
         setNotice("");
     };
 
+    // 전체 선택은 현재 페이지의 ID가 아닌 서버 검색 조건 전체를 저장 대상으로 전달합니다.
     async function applyBulk() {
         const option = BULK_OPTIONS.find((o) => o.value === bulk);
         if (!option || !targetCount) return;
